@@ -10,6 +10,7 @@ use crate::accessibility::AccessibilityApi;
 use crate::accessibility::error::AccessibilityApiError;
 use crate::accessibility::error::AccessibilityError;
 use crate::accessibility::notification_constants::AccessibilityNotification;
+use crate::app_kit_notification_constants::AppKitWorkspaceNotification;
 use crate::border_manager;
 use crate::core::DefaultLayout;
 use crate::core::Layout;
