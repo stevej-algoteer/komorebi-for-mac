@@ -377,7 +377,12 @@ impl WindowManager {
                                 // }
 
                                 if let Some(monocle) = &workspace.monocle_container {
-                                    if let Some(window) = monocle.focused_window() {
+                                    // a window that is at home on another workspace (or display) is
+                                    // followed there below; taking the focus back for the monocle
+                                    // first makes the two applications fight over the front
+                                    if (is_on_current_workspace || is_known.is_none())
+                                        && let Some(window) = monocle.focused_window()
+                                    {
                                         window.focus(false)?;
                                     }
                                 } else if !is_on_current_workspace && is_known.is_none() {
@@ -572,8 +577,12 @@ impl WindowManager {
                             "ignoring show event for window already associated with another workspace"
                         );
 
-                        // TODO: probably shouldn't default here
-                        AdhocWindow::hide(window_id, element, WindowHidingPosition::default())?;
+                        // a window whose workspace is the one showing on its own display is meant
+                        // to be on screen, so only put away those on workspaces out of view
+                        if self.focused_workspace_idx_for_monitor_idx(*m_idx).ok() != Some(*w_idx) {
+                            // TODO: probably shouldn't default here
+                            AdhocWindow::hide(window_id, element, WindowHidingPosition::default())?;
+                        }
                         create = false;
                     }
                 }
