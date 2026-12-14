@@ -124,7 +124,7 @@ impl NsWindow {
                 window.setContentView(Some(&content_view));
                 window.setMovableByWindowBackground(false);
                 window.makeKeyAndOrderFront(None);
-                window.orderWindow_relativeTo(NSWindowOrderingMode::Below, NSInteger::from(target_window_id as i16));
+                window.orderWindow_relativeTo(NSWindowOrderingMode::Above, target_window_id as NSInteger);
                 if let Err(error) = tx.send(NsWindow { window, layer }) {
                     tracing::error!("could not send NSWindow created for border: {error}")
                 }
@@ -135,6 +135,25 @@ impl NsWindow {
         rx.recv()
             .ok()
             .ok_or_eyre("could not create a border NSWindow")
+    }
+
+    /// Puts the border directly in front of the window it belongs to. Focusing a window brings it
+    /// in front of its border, so this has to be repeated whenever the borders are updated.
+    pub fn order_above(&self, target_window_id: u32) {
+        struct SendWindow(Retained<NSWindow>);
+        // The window is only used, and released, on the main thread
+        unsafe impl Send for SendWindow {}
+
+        let window = SendWindow(self.window.clone());
+        DispatchQueue::main().exec_async(move || {
+            let window = window;
+            autoreleasepool(|_| {
+                window.0.orderWindow_relativeTo(
+                    NSWindowOrderingMode::Above,
+                    target_window_id as NSInteger,
+                );
+            });
+        });
     }
 
     pub fn set_border_color(&self, rgb: Rgb) {

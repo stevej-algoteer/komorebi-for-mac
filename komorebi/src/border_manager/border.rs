@@ -194,7 +194,9 @@ impl Border {
             // TODO: why does this crash?
             // self.ns_window.window.setFrame_display(ns_rect, true);
             CATransaction::commit();
-        })
+        });
+
+        self.ns_window.order_above(self.tracking_window_id);
     }
 
     pub fn destroy(&self) {
