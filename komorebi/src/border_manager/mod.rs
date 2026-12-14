@@ -176,6 +176,24 @@ fn remove_border(
     Ok(())
 }
 
+/// Removes the border of a container when it belongs to a window of another application.
+///
+/// A border follows its window through an observer, and an observer can only watch the application
+/// it was created for. When a stack moves on to a window of another application, the border would
+/// keep following the window that was just hidden, off the screen, so it has to be created again.
+fn remove_border_of_other_process(
+    borders: &mut HashMap<String, Box<Border>>,
+    windows_borders: &mut HashMap<u32, String>,
+    id: &str,
+    process_id: i32,
+) -> color_eyre::Result<()> {
+    if borders.get(id).is_some_and(|b| b.process_id != process_id) {
+        remove_border(id, borders, windows_borders)?;
+    }
+
+    Ok(())
+}
+
 fn destroy_border(border: Box<Border>) -> color_eyre::Result<()> {
     DispatchQueue::main().exec_sync(|| {
         tracing::info!("invalidating border observer");
@@ -364,6 +382,12 @@ fn handle_notifications(
                     let focused_window_id =
                         monocle.focused_window().map(|w| w.id).unwrap_or_default();
                     let id = monocle.id.clone();
+                    remove_border_of_other_process(
+                        &mut borders,
+                        &mut windows_borders,
+                        &id,
+                        window.application.process_id,
+                    )?;
                     let border = match borders.entry(id.clone()) {
                         Entry::Occupied(entry) => entry.into_mut(),
                         Entry::Vacant(entry) => {
@@ -460,6 +484,12 @@ fn handle_notifications(
                 for (idx, c) in ws.containers().iter().enumerate() {
                     if let Some(window) = c.focused_window() {
                         let id = c.id.clone();
+                        remove_border_of_other_process(
+                            &mut borders,
+                            &mut windows_borders,
+                            &id,
+                            window.application.process_id,
+                        )?;
 
                         let border = match borders.entry(id.clone()) {
                             Entry::Occupied(entry) => entry.into_mut(),
