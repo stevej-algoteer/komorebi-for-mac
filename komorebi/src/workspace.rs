@@ -18,6 +18,7 @@ use crate::ring::Ring;
 use crate::skylight::CGSMainConnectionID;
 use crate::skylight::SLSDisableUpdate;
 use crate::skylight::SLSReenableUpdate;
+use crate::stackbar_manager;
 use crate::static_config::Wallpaper;
 use crate::static_config::WorkspaceConfig;
 use crate::window::Window;
@@ -1437,6 +1438,13 @@ impl Workspace {
 
                             layout.add_padding(border_offset);
                             layout.add_padding(border_width);
+
+                            if stackbar_manager::should_have_stackbar(container.windows().len()) {
+                                let height = stackbar_manager::STACKBAR_TAB_HEIGHT
+                                    .load(std::sync::atomic::Ordering::SeqCst);
+                                layout.top += height;
+                                layout.bottom -= height;
+                            }
 
                             for window in container.windows_mut() {
                                 let current_rect =

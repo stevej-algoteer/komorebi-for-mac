@@ -101,6 +101,8 @@ pub fn send_notification(
     window_id: Option<u32>,
     reaper: bool,
 ) {
+    crate::stackbar_manager::send_notification();
+
     if event_tx()
         .try_send(Notification::Update(element, window_id, reaper))
         .is_err()
@@ -110,6 +112,8 @@ pub fn send_notification(
 }
 
 pub fn destroy_all_borders() -> eyre::Result<()> {
+    crate::stackbar_manager::send_notification();
+
     let mut borders = BORDER_STATE.lock();
     tracing::info!(
         "purging known borders: {:?}",

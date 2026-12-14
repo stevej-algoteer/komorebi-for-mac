@@ -104,6 +104,29 @@ pub enum FloatingLayerBehaviour {
     Float,
 }
 
+#[derive(Debug, Copy, Clone, Eq, PartialEq, Display, Serialize, Deserialize)]
+#[cfg_attr(feature = "schemars", derive(schemars::JsonSchema))]
+/// Stackbar mode
+pub enum StackbarMode {
+    /// Always show
+    Always,
+    /// Never show
+    Never,
+    /// Show on stack
+    OnStack,
+}
+
+#[derive(Debug, Copy, Default, Clone, Eq, PartialEq, Display, Serialize, Deserialize)]
+#[cfg_attr(feature = "schemars", derive(schemars::JsonSchema))]
+/// Stackbar label
+pub enum StackbarLabel {
+    #[default]
+    /// Process name
+    Process,
+    /// Window title
+    Title,
+}
+
 #[derive(
     Clone, Copy, Debug, Default, Serialize, Deserialize, Display, EnumString, ValueEnum, PartialEq,
 )]

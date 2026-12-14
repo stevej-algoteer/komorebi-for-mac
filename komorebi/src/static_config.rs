@@ -38,6 +38,8 @@ use crate::core::OperationBehaviour;
 use crate::core::Placement;
 use crate::core::Rect;
 use crate::core::SocketMessage;
+use crate::core::StackbarLabel;
+use crate::core::StackbarMode;
 use crate::core::WindowContainerBehaviour;
 use crate::core::WindowHidingPosition;
 use crate::core::WindowManagementBehaviour;
@@ -53,6 +55,7 @@ use crate::monitor;
 use crate::monitor::Monitor;
 use crate::monitor_reconciliator;
 use crate::ring::Ring;
+use crate::stackbar_manager;
 use crate::theme_manager;
 use crate::window::AspectRatio;
 use crate::window::PredefinedAspectRatio;
@@ -600,9 +603,9 @@ pub struct StaticConfig {
     /// Set display index preferences
     #[serde(skip_serializing_if = "Option::is_none")]
     pub display_index_preferences: Option<HashMap<usize, String>>,
-    // /// Stackbar configuration options
-    // #[serde(skip_serializing_if = "Option::is_none")]
-    // pub stackbar: Option<StackbarConfig>,
+    /// Stackbar configuration options
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub stackbar: Option<StackbarConfig>,
     /// Animations configuration options
     #[serde(skip_serializing_if = "Option::is_none")]
     pub animation: Option<AnimationsConfig>,
@@ -654,45 +657,90 @@ pub struct AnimationsConfig {
     pub fps: Option<u64>,
 }
 
-// #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
-// #[cfg_attr(feature = "schemars", derive(schemars::JsonSchema))]
-// pub struct TabsConfig {
-//     /// Width of a stackbar tab
-//     #[serde(skip_serializing_if = "Option::is_none")]
-//     pub width: Option<i32>,
-//     /// Focused tab text colour
-//     #[serde(skip_serializing_if = "Option::is_none")]
-//     pub focused_text: Option<Colour>,
-//     /// Unfocused tab text colour
-//     #[serde(skip_serializing_if = "Option::is_none")]
-//     pub unfocused_text: Option<Colour>,
-//     /// Tab background colour
-//     #[serde(skip_serializing_if = "Option::is_none")]
-//     pub background: Option<Colour>,
-//     /// Font family
-//     #[serde(skip_serializing_if = "Option::is_none")]
-//     pub font_family: Option<String>,
-//     /// Font size
-//     #[serde(skip_serializing_if = "Option::is_none")]
-//     pub font_size: Option<i32>,
-// }
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
+#[cfg_attr(feature = "schemars", derive(schemars::JsonSchema))]
+pub struct TabsConfig {
+    /// Width of a stackbar tab
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub width: Option<i32>,
+    /// Focused tab text colour
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub focused_text: Option<Colour>,
+    /// Unfocused tab text colour
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub unfocused_text: Option<Colour>,
+    /// Tab background colour
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub background: Option<Colour>,
+    /// Font family
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub font_family: Option<String>,
+    /// Font size
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub font_size: Option<i32>,
+}
 
-// #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
-// #[cfg_attr(feature = "schemars", derive(schemars::JsonSchema))]
-// pub struct StackbarConfig {
-//     /// Stackbar height
-//     #[serde(skip_serializing_if = "Option::is_none")]
-//     pub height: Option<i32>,
-//     /// Stackbar label
-//     #[serde(skip_serializing_if = "Option::is_none")]
-//     pub label: Option<StackbarLabel>,
-//     /// Stackbar mode (default: Never)
-//     #[serde(skip_serializing_if = "Option::is_none")]
-//     pub mode: Option<StackbarMode>,
-//     /// Stackbar tab configuration options
-//     #[serde(skip_serializing_if = "Option::is_none")]
-//     pub tabs: Option<TabsConfig>,
-// }
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
+#[cfg_attr(feature = "schemars", derive(schemars::JsonSchema))]
+pub struct StackbarConfig {
+    /// Stackbar height
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub height: Option<i32>,
+    /// Stackbar label
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub label: Option<StackbarLabel>,
+    /// Stackbar mode (default: Never)
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub mode: Option<StackbarMode>,
+    /// Stackbar tab configuration options
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub tabs: Option<TabsConfig>,
+}
+
+impl StackbarConfig {
+    fn apply(&self) {
+        if let Some(height) = self.height {
+            stackbar_manager::STACKBAR_TAB_HEIGHT.store(height, Ordering::SeqCst);
+        }
+
+        if let Some(label) = self.label {
+            stackbar_manager::STACKBAR_LABEL.store(label);
+        }
+
+        if let Some(mode) = self.mode {
+            stackbar_manager::STACKBAR_MODE.store(mode);
+        }
+
+        if let Some(tabs) = &self.tabs {
+            if let Some(width) = tabs.width {
+                stackbar_manager::STACKBAR_TAB_WIDTH.store(width, Ordering::SeqCst);
+            }
+
+            if let Some(colour) = tabs.focused_text {
+                stackbar_manager::STACKBAR_FOCUSED_TEXT_COLOUR
+                    .store(u32::from(colour), Ordering::SeqCst);
+            }
+
+            if let Some(colour) = tabs.unfocused_text {
+                stackbar_manager::STACKBAR_UNFOCUSED_TEXT_COLOUR
+                    .store(u32::from(colour), Ordering::SeqCst);
+            }
+
+            if let Some(colour) = tabs.background {
+                stackbar_manager::STACKBAR_TAB_BACKGROUND_COLOUR
+                    .store(u32::from(colour), Ordering::SeqCst);
+            }
+
+            if let Some(size) = tabs.font_size {
+                stackbar_manager::STACKBAR_FONT_SIZE.store(size, Ordering::SeqCst);
+            }
+
+            if let Some(family) = &tabs.font_family {
+                *stackbar_manager::STACKBAR_FONT_FAMILY.lock() = Some(family.clone());
+            }
+        }
+    }
+}
 
 impl From<&WindowManager> for StaticConfig {
     #[allow(clippy::too_many_lines)]
@@ -758,6 +806,7 @@ impl From<&WindowManager> for StaticConfig {
             border_offset: Option::from(border_manager::BORDER_OFFSET.load(Ordering::SeqCst)),
             border_radius: Option::from(border_manager::BORDER_RADIUS.load(Ordering::SeqCst)),
             border: Option::from(border_manager::BORDER_ENABLED.load(Ordering::SeqCst)),
+            stackbar: None,
             border_colours,
             // transparency: Option::from(
             //     transparency_manager::TRANSPARENCY_ENABLED.load(Ordering::SeqCst),
@@ -912,6 +961,10 @@ impl StaticConfig {
 
         if let Some(border_enabled) = self.border {
             border_manager::BORDER_ENABLED.store(border_enabled, Ordering::SeqCst);
+        }
+
+        if let Some(stackbar) = &self.stackbar {
+            stackbar.apply();
         }
 
         if let Some(colours) = &self.border_colours {

@@ -272,6 +272,7 @@ fn main() -> eyre::Result<()> {
     wm.lock().retile_all(false)?;
 
     border_manager::listen_for_notifications(wm.clone(), CoreFoundationRunLoop(run_loop));
+    komorebi::stackbar_manager::listen_for_notifications(wm.clone());
     theme_manager::listen_for_notifications();
     monitor_reconciliator::listen_for_notifications(wm.clone())?;
     reaper::listen_for_notifications(wm.clone());

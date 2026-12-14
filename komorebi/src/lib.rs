@@ -68,6 +68,7 @@ pub mod process_event;
 pub mod reaper;
 pub mod skylight;
 pub mod splash;
+pub mod stackbar_manager;
 pub mod state;
 pub mod static_config;
 pub mod theme_manager;

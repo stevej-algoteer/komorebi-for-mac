@@ -43,6 +43,14 @@ objc2-app-kit = { version = "0.3", default-features = false, features = [
   "NSEvent",
   "NSGraphics",
   "NSWindowRestoration",
+  "NSPanel",
+  "NSLayoutConstraint",
+  "NSTextField",
+  "NSText",
+  "NSCell",
+  "NSFont",
+  "NSParagraphStyle",
+  "NSColorSpace",
 ] }
 objc2-application-services = { version = "0.3", default-features = false, features = [
   "std",
